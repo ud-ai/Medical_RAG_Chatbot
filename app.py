@@ -20,6 +20,8 @@ Setup:
 """
 
 import os
+import time
+from statistics import mean
 import gradio as gr
 import pandas as pd
 from langchain_google_genai import ChatGoogleGenerativeAI
@@ -253,6 +255,50 @@ qa_chain = RetrievalQA.from_chain_type(
 )
 
 print("✅ RAG chain ready")
+
+
+def benchmark_retrieval_latency(sample_size=50):
+    """Measure average FAISS retrieval latency over a sample of MedQuAD questions."""
+    if not os.path.exists(DATASET_PATH):
+        raise FileNotFoundError(f"Dataset not found: {DATASET_PATH}")
+
+    df = pd.read_csv(DATASET_PATH)
+    question_column = "question" if "question" in df.columns else "Question"
+    queries = df[question_column].dropna().astype(str)
+    if queries.empty:
+        raise ValueError("No questions available for retrieval benchmarking")
+
+    sample_count = min(sample_size, len(queries))
+    sampled_queries = queries.sample(n=sample_count, random_state=42).tolist()
+
+    # Warm up once so the timed loop focuses on retrieval rather than lazy loading.
+    vectorstore.similarity_search(sampled_queries[0], k=TOP_K)
+
+    elapsed_times = []
+    for query in sampled_queries:
+        start_time = time.perf_counter()
+        vectorstore.similarity_search(query, k=TOP_K)
+        elapsed_times.append(time.perf_counter() - start_time)
+
+    return {
+        "sample_size": sample_count,
+        "average_seconds": mean(elapsed_times),
+        "median_seconds": sorted(elapsed_times)[len(elapsed_times) // 2],
+        "min_seconds": min(elapsed_times),
+        "max_seconds": max(elapsed_times),
+    }
+
+
+if os.environ.get("BENCHMARK_RETRIEVAL") == "1":
+    metrics = benchmark_retrieval_latency()
+    print(
+        f"⏱️ Average retrieval time over {metrics['sample_size']} queries: "
+        f"{metrics['average_seconds']:.4f}s ({metrics['average_seconds'] * 1000:.1f} ms)"
+    )
+    print(
+        f"Median: {metrics['median_seconds']:.4f}s, "
+        f"Min: {metrics['min_seconds']:.4f}s, Max: {metrics['max_seconds']:.4f}s"
+    )
 
 
 # ════════════════════════════════════════════════════════

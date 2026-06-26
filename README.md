@@ -84,6 +84,30 @@ python app.py
 
 Then open `http://localhost:7865` (or the `PORT` you set).
 
+### Retrieval Benchmark
+
+To print the average semantic search time from the codebase itself, run:
+
+```powershell
+$env:BENCHMARK_RETRIEVAL="1"
+python app.py
+```
+
+This logs the average, median, min, and max FAISS retrieval times at startup.
+
+In Google Colab, set the flag in a cell before running the benchmark cell:
+
+```python
+import os
+os.environ["BENCHMARK_RETRIEVAL"] = "1"
+```
+
+You can also launch it from a Colab shell cell with:
+
+```bash
+!BENCHMARK_RETRIEVAL=1 python app.py
+```
+
 ## Deployment Notes
 
 `app.py` is configured for cloud deployment:
