@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: medical-rag-chatbot
+    runtime: python
+    plan: free
+    branch: ui-redesign
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: GEMINI_API_KEY
+        sync: false            # Render asks for this when you create the service
+      # Keep memory inside the free 512 MB instance
+      - key: OMP_NUM_THREADS
+        value: "1"
+      - key: TOKENIZERS_PARALLELISM
+        value: "false"
+      - key: MALLOC_ARENA_MAX
+        value: "2"
+      - key: GRADIO_ANALYTICS_ENABLED
+        value: "False"
