@@ -27,7 +27,8 @@ import gradio as gr
 import pandas as pd
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_community.vectorstores import FAISS
-from langchain_community.embeddings import HuggingFaceEmbeddings
+from langchain_core.embeddings import Embeddings
+from fastembed import TextEmbedding
 
 try:
     from langchain.chains import RetrievalQA
@@ -79,11 +80,23 @@ def get_cache_key(user_message):
 # ════════════════════════════════════════════════════════
 #  LOAD EMBEDDINGS + VECTOR STORE
 # ════════════════════════════════════════════════════════
+class FastEmbedEmbeddings(Embeddings):
+    """all-MiniLM-L6-v2 on ONNX Runtime. Produces the same vectors as the
+    sentence-transformers model the index was built with, without torch,
+    so the app fits in a 512 MB instance."""
+
+    def __init__(self, model_name):
+        self.model = TextEmbedding(model_name)
+
+    def embed_documents(self, texts):
+        return [vec.tolist() for vec in self.model.embed(list(texts))]
+
+    def embed_query(self, text):
+        return next(iter(self.model.embed([text]))).tolist()
+
+
 print("⏳ Loading embedding model...")
-embeddings = HuggingFaceEmbeddings(
-    model_name=EMBED_MODEL,
-    model_kwargs={"device": "cpu"}
-)
+embeddings = FastEmbedEmbeddings(EMBED_MODEL)
 print("✅ Embeddings loaded")
 
 
